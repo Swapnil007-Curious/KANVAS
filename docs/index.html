@@ -2,143 +2,151 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>KANVAS: GPU job failure prediction you can read</title>
-<meta name="description" content="A 151-parameter additive model that predicts whether a job on a shared GPU cluster will fail and splits each prediction into one contribution per input. Runs in the browser.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0b0b'/%3E%3Cpath d='M5 22 C10 22 11 10 16 10 S22 20 27 12' fill='none' stroke='%23e34948' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="theme-color" content="#0D0F13">
+<title>KANVAS demo</title>
+<meta name="description" content="Will this GPU job fail, and why? A 151-parameter additive model gives a failure risk and splits it exactly into ten contributions, one per input. Runs in the browser.">
+<link rel="icon" href="assets/memory.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/MonaSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/IBMPlexMono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/MaterialSymbolsRounded-subset.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="model.json" as="fetch" crossorigin="anonymous">
-<link rel="preload" href="examples.json" as="fetch" crossorigin="anonymous">
-<link rel="stylesheet" href="style.css">
-<script>try{var t=localStorage.getItem("kanvas-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<link rel="preload" href="demo.json" as="fetch" crossorigin="anonymous">
+<link rel="stylesheet" href="app.css">
+<script src="vendor/plotly-basic-4.0.0.min.js" defer></script>
 <script src="kaam.js" defer></script>
+<script src="frame.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site">
-  <div class="wrap">
-    <div class="top">
-      <div>
-        <h1>KANVAS <small>GPU job failure prediction you can read</small></h1>
-        <p class="lede">Will this job on a shared GPU cluster fail? A 151-parameter additive model, trained on
-          <span data-fill="train_tasks">377,870</span> tasks from Alibaba's 2020 GPU cluster trace, gives a failure
-          probability and splits it exactly into one contribution per input, each read off its own curve.</p>
+<div class="stApp first-run" id="app">
+  <div data-testid="stAppViewContainer">
+
+  <!-- ============================================================ sidebar: the ten inputs -->
+  <section data-testid="stSidebar" id="sidebar" aria-label="Inputs">
+    <div data-testid="stSidebarContent">
+      <div data-testid="stSidebarHeader">
+        <span data-testid="stSidebarCollapseButton"><button type="button" class="icon-btn" id="collapse" aria-label="Close sidebar"><span class="mi" aria-hidden="true">&#xeac3;</span></button></span>
       </div>
-      <nav class="links" aria-label="Project links">
-        <a href="https://github.com/Swapnil007-Curious/KANVAS/blob/main/paper/main.pdf">Paper (PDF)</a>
-        <a href="https://github.com/Swapnil007-Curious/KANVAS">Code</a>
-        <button type="button" class="btn" id="theme" aria-live="polite">Theme: auto</button>
-      </nav>
-    </div>
-    <p class="banner" role="note"><strong>Limitation: do not use this model for new users.</strong> It works best
-      for users whose earlier tasks are in its training data. With whole users held out, every model in the study
-      scores far lower (test ROC-AUC 0.57 to 0.64, near chance on some groups of users), and every model scores
-      only about 0.6 on a later period of the trace, even for known users. See the Audit tab.</p>
-  </div>
-</header>
-
-<main id="main" class="wrap">
-  <div class="tabs" role="tablist" aria-label="Views">
-    <button type="button" role="tab" id="tab-predict" aria-controls="panel-predict" aria-selected="true">Predict</button>
-    <button type="button" role="tab" id="tab-curves" aria-controls="panel-curves" aria-selected="false" tabindex="-1">Curves</button>
-    <button type="button" role="tab" id="tab-audit" aria-controls="panel-audit" aria-selected="false" tabindex="-1">Audit</button>
-  </div>
-
-  <p class="status" id="status">Loading the model...</p>
-  <noscript><p class="error">This demo runs the model in your browser and needs JavaScript.</p></noscript>
-
-  <!-- ============================================================ Predict -->
-  <section role="tabpanel" id="panel-predict" aria-labelledby="tab-predict" tabindex="0" hidden>
-    <div class="predict">
-      <form class="card" id="form" novalidate>
-        <h2>The task</h2>
-        <p class="sub">Pick a real test task or set the ten inputs yourself.</p>
-        <div class="example-row">
-          <div class="field">
-            <label for="example">Load example</label>
-            <select id="example"></select>
-          </div>
-          <button type="button" class="btn" id="typical">Typical task</button>
+      <div data-testid="stSidebarUserContent">
+        <div data-testid="stVerticalBlock">
+          <div data-testid="stElementContainer"><div data-testid="stMarkdownContainer"><div class="wordmark">KANVAS</div><div class="wordmark-sub">Ten inputs. Each one has its own curve.</div></div></div>
+          <div data-testid="stElementContainer"><div data-testid="stMarkdownContainer"><div class="eyebrow">Job request</div></div></div>
+          <div data-testid="stElementContainer"><div data-testid="stCaptionContainer"><p>What the task asked the scheduler for.</p></div></div>
+          <div data-testid="stElementContainer" data-widget="plan_cpu"></div>
+          <div data-testid="stElementContainer" data-widget="plan_mem"></div>
+          <div data-testid="stElementContainer" data-widget="plan_gpu"></div>
+          <div data-testid="stElementContainer" data-widget="inst_num"></div>
+          <div data-testid="stElementContainer"><div data-testid="stMarkdownContainer"><div class="eyebrow">Machine it landed on</div></div></div>
+          <div data-testid="stElementContainer"><div data-testid="stCaptionContainer"><p>Other jobs' telemetry on that machine in the hour before the task started.</p></div></div>
+          <div data-testid="stElementContainer" data-widget="cap_gpu"></div>
+          <div data-testid="stElementContainer" data-widget="avg_cpu_kernel"></div>
+          <div data-testid="stElementContainer" data-widget="avg_cpu_usr"></div>
+          <div data-testid="stElementContainer" data-widget="avg_gpu_util"></div>
+          <div data-testid="stElementContainer" data-widget="avg_load_1"></div>
+          <div data-testid="stElementContainer" data-widget="avg_net_receive"></div>
         </div>
-        <fieldset id="fs-request">
-          <legend>What the task asked for</legend>
-        </fieldset>
-        <fieldset id="fs-machine">
-          <legend>The machine it was placed on</legend>
-          <p class="legend-note">Usage figures average the other jobs that ended on that machine in the hour before
-            the task started, so none of them can see the task itself.</p>
-        </fieldset>
-      </form>
-
-      <div>
-        <section class="card" aria-labelledby="h-risk">
-          <h2 id="h-risk">Failure probability</h2>
-          <div class="risk">
-            <div class="risk-num" id="risk" aria-live="polite" aria-atomic="true">-</div>
-            <div class="risk-label" id="risk-label"></div>
-          </div>
-          <div class="meter" aria-hidden="true">
-            <div class="meter-fill" id="meter"></div>
-            <div class="tick" id="tick-base"><span></span></div>
-            <div class="tick above" id="tick-thr"><span></span></div>
-          </div>
-          <p class="verdict" id="verdict"></p>
-          <p class="truth" id="truth"></p>
-          <p class="equation" id="equation"></p>
-        </section>
-
-        <section class="card" aria-labelledby="h-bars">
-          <div class="bars-head">
-            <h2 id="h-bars">Why: one contribution per input</h2>
-          </div>
-          <p class="sub">Each bar is how far that input moves the failure log-odds away from the average training
-            task. The bars add up exactly to the prediction. Select an input's name to see its curve.</p>
-          <p class="direction" aria-hidden="true"><span class="lo">lowers risk</span><span class="hi">raises risk</span></p>
-          <ol class="bars" id="bars"></ol>
-        </section>
       </div>
     </div>
+    <div class="st-resize" id="sidebar-resize" aria-hidden="true"></div>
   </section>
 
-  <!-- ============================================================ Curves -->
-  <section role="tabpanel" id="panel-curves" aria-labelledby="tab-curves" tabindex="0" hidden>
-    <div class="curves-head">
-      <p>Each curve is one input's learned effect on the failure log-odds, measured against the average training
-        task (the zero line). The dot is the current input. Click or drag on a curve, or focus it and use the arrow
-        keys, to change that input. <span class="now" id="curves-now" aria-live="polite"></span></p>
-      <label class="check"><input type="checkbox" id="shared"> Same vertical scale for all</label>
+  <!-- ============================================================ main -->
+  <div class="st-main-col">
+    <header data-testid="stHeader">
+      <span data-testid="stExpandSidebarButton"><button type="button" class="icon-btn" id="expand" aria-label="Open sidebar"><span class="mi" aria-hidden="true">&#xeac9;</span></button></span>
+      <span data-testid="stMainMenu"><button type="button" class="icon-btn" data-testid="stMainMenuButton" id="main-menu" aria-label="Main menu" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button></span>
+    </header>
+    <section data-testid="stMain" id="main">
+    <div data-testid="stMainBlockContainer" class="block-container">
+      <div data-testid="stVerticalBlock">
+        <div data-testid="stElementContainer"><div data-testid="stMarkdownContainer">
+          <div class="strip kv-in" style="--d:0ms"><span class="live"><i></i>Live model</span><span>Canonical KAAM</span><span class="sep"></span><span><b>151</b> parameters</span><span class="sep"></span><span>test AUC <b id="m-auc">0.766</b></span><span class="sep"></span><span><b id="m-test">80,973</b> held-out tasks</span><span class="sep"></span><span>Alibaba PAI GPU trace</span></div>
+          <h1 class="title kv-in" id="will-this-gpu-job-fail-and-why" style="--d:80ms"><span>Will this GPU job fail, <em>and why?</em></span><span data-testid="stHeaderActionElements"><a href="#will-this-gpu-job-fail-and-why" aria-label="Link to heading"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7h3a5 5 0 0 1 5 5 5 5 0 0 1-5 5h-3m-6 0H6a5 5 0 0 1-5-5 5 5 0 0 1 5-5h3"/><line x1="8" y1="12" x2="16" y2="12"/></svg></a></span></h1>
+          <div class="sub kv-in" style="--d:160ms">A 151-parameter additive model trained on <span id="m-train">377,870</span> real tasks from Alibaba's PAI GPU cluster. Every prediction splits exactly into ten contributions, one per input, with no sampling or approximation.</div>
+        </div></div>
+        <div data-testid="stElementContainer"><div data-testid="stMarkdownContainer">
+          <div class="banner kv-in" role="note" style="--d:200ms"><span class="dot"></span><span><b>Limitation: do not use this model for new users.</b> It works best for users whose earlier jobs are in its training data. For users it has never seen, its risk scores are much less reliable, and for some groups of new users they were no better than a coin flip in our tests. It is also less accurate on jobs from a later period than the one it was trained on.</span></div>
+        </div></div>
+
+        <div data-testid="stLayoutWrapper" class="st-key-tab"><div data-testid="stTabs">
+          <div role="tablist" aria-label="Views" id="tablist">
+            <div data-testid="stTab" role="tab" id="tab-predict" aria-controls="panel-predict" aria-selected="true" tabindex="0"><span>Predict and explain</span></div>
+            <div data-testid="stTab" role="tab" id="tab-audit" aria-controls="panel-audit" aria-selected="false" tabindex="-1"><span>Audit: what the explanations exposed</span></div>
+            <span class="st-tab-ind" id="tab-ind" aria-hidden="true"></span>
+          </div>
+
+          <!-- ======================================================== Predict and explain -->
+          <div data-testid="stTabPanel" role="tabpanel" id="panel-predict" aria-labelledby="tab-predict">
+            <div data-testid="stVerticalBlock">
+              <div data-testid="stHorizontalBlock" class="v-bottom">
+                <div data-testid="stColumn" style="--w:2.2"><div data-testid="stVerticalBlock">
+                  <div data-testid="stElementContainer" class="st-key-case"><div data-testid="stButtonGroup">
+                    <div data-testid="stWidgetLabel" id="case-label">Load a real task from the held-out test set</div>
+                    <div class="st-seg" role="radiogroup" aria-labelledby="case-label" id="cases"></div>
+                  </div></div>
+                </div></div>
+                <div data-testid="stColumn" style="--w:3"><div data-testid="stVerticalBlock">
+                  <div data-testid="stElementContainer"><div data-testid="stMarkdownContainer" id="case-note"></div></div>
+                </div></div>
+              </div>
+
+              <div data-testid="stHorizontalBlock" class="gap-medium">
+                <div data-testid="stColumn" style="--w:1.05"><div data-testid="stVerticalBlock"><div data-testid="stElementContainer"><div data-testid="stMarkdownContainer" id="card-readout"></div></div></div></div>
+                <div data-testid="stColumn" style="--w:1.15"><div data-testid="stVerticalBlock"><div data-testid="stElementContainer"><div data-testid="stMarkdownContainer" id="card-ledger"></div></div></div></div>
+                <div data-testid="stColumn" style="--w:1.2"><div data-testid="stVerticalBlock"><div data-testid="stElementContainer"><div data-testid="stMarkdownContainer" id="card-facts"></div></div></div></div>
+              </div>
+
+              <div data-testid="stElementContainer"><div data-testid="stMarkdownContainer" id="tpl-banner"><div class="kv-empty"></div></div></div>
+
+              <div data-testid="stHorizontalBlock" class="gap-medium">
+                <div data-testid="stColumn" style="--w:1.2"><div data-testid="stVerticalBlock">
+                  <div data-testid="stVerticalBlock" class="st-key-panel_wf">
+                    <div data-testid="stElementContainer"><div data-testid="stMarkdownContainer"><div class="h3">Why<span>each input's push, largest first</span></div></div></div>
+                    <div data-testid="stElementContainer" class="st-key-wf"><div data-testid="stPlotlyChart" id="wf-host"></div></div>
+                  </div>
+                </div></div>
+                <div data-testid="stColumn" style="--w:1"><div data-testid="stVerticalBlock">
+                  <div data-testid="stVerticalBlock" class="st-key-panel_curve">
+                    <div data-testid="stHorizontalBlock" class="v-center">
+                      <div data-testid="stColumn" style="--w:1.5"><div data-testid="stVerticalBlock"><div data-testid="stElementContainer"><div data-testid="stMarkdownContainer" id="curve-title"></div></div></div></div>
+                      <div data-testid="stColumn" style="--w:1"><div data-testid="stVerticalBlock"><div data-testid="stElementContainer" class="st-key-curve"><div data-testid="stSelectbox" id="curve-select"></div></div></div></div>
+                    </div>
+                    <div data-testid="stElementContainer" class="st-key-curve_plot"><div data-testid="stPlotlyChart" id="curve-host"></div></div>
+                    <div data-testid="stElementContainer"><div data-testid="stCaptionContainer"><p>The same curve applies to every task, whatever the other nine inputs are. Grey bars: training tasks at each value. Shaded: outside the middle 90% of the data, where the curve has least support.</p></div></div>
+                  </div>
+                </div></div>
+              </div>
+
+              <div data-testid="stLayoutWrapper"><div data-testid="stExpander"><details id="exp-minis">
+                <summary><span class="mi chev-right" aria-hidden="true">&#xe315;</span><span class="mi chev-down" aria-hidden="true">&#xe313;</span><span>All ten curves on one scale</span></summary>
+                <div data-testid="stExpanderDetails"><div data-testid="stVerticalBlock"><div data-testid="stElementContainer" class="st-key-minis"><div data-testid="stPlotlyChart" id="minis-host"></div></div></div></div>
+              </details></div></div>
+
+              <div data-testid="stLayoutWrapper"><div data-testid="stExpander"><details id="exp-table">
+                <summary><span class="mi chev-right" aria-hidden="true">&#xe315;</span><span class="mi chev-down" aria-hidden="true">&#xe313;</span><span>The full breakdown, as numbers</span></summary>
+                <div data-testid="stExpanderDetails"><div data-testid="stVerticalBlock">
+                  <div data-testid="stElementContainer"><div data-testid="stDataFrame" id="breakdown"></div></div>
+                  <div data-testid="stElementContainer"><div data-testid="stCaptionContainer"><p id="breakdown-caption"></p></div></div>
+                </div></div>
+              </details></div></div>
+            </div>
+          </div>
+
+          <!-- ======================================================== Audit -->
+          <div data-testid="stTabPanel" role="tabpanel" id="panel-audit" aria-labelledby="tab-audit" hidden>
+            <div data-testid="stVerticalBlock" id="audit"></div>
+          </div>
+        </div></div>
+
+        <div data-testid="stElementContainer"><div data-testid="stMarkdownContainer"><div class="src" id="footer" style="margin-top:1.6rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.07)"></div></div></div>
+      </div>
     </div>
-    <div class="curve-grid" id="curves"></div>
-    <p class="curves-key">Grey edges mark the outer 5% of training tasks on each side, where the curve rests on
-      less data. The strip along the bottom shows how training tasks are spread. Small circles are the values
-      discrete inputs take in training. Inputs outside the shown range are clipped to its ends before the model
-      sees them.</p>
-  </section>
-
-  <!-- ============================================================ Audit -->
-  <section role="tabpanel" id="panel-audit" aria-labelledby="tab-audit" tabindex="0" hidden>
-    <p class="audit-lead">A random split scatters each user's tasks across training and test, so a model can score
-      well by recognising heavy users it has already seen, while a user-grouped split keeps all of a user's tasks on
-      one side, which is the situation the model faces with a new user.</p>
-    <div class="table-wrap" id="auc-table"></div>
-    <div class="notes" id="audit-notes"></div>
-    <div class="table-wrap" id="fold-table" style="margin-top:1rem"></div>
-  </section>
-</main>
-
-<div class="mini-risk" aria-hidden="true">
-  <span>Failure probability <strong id="mini-risk">-</strong></span>
-  <button type="button" class="btn" id="mini-show" tabindex="-1">Show why</button>
-</div>
-
-<footer class="site">
-  <div class="wrap">
-    <p>Data: Alibaba cluster-trace-gpu-v2020 (CC BY 4.0; Weng et al., "MLaaS in the Wild", NSDI 2022). The model
-      runs in your browser; nothing you enter is sent anywhere.</p>
-    <p>Model: the canonical KAAM of the paper (full trace, random split 42, seed 0), exported by
-      <code>scripts/export_web.py</code>. Code under the MIT licence.</p>
+    </section>
   </div>
-</footer>
+  </div>
+</div>
+<div class="st-tooltip" id="tooltip" role="tooltip"></div>
+<noscript><p style="padding:2rem;color:#E9EBEE">This demo runs the model in your browser and needs JavaScript.</p></noscript>
 </body>
 </html>

@@ -3,7 +3,7 @@
  *   logit = bias + sum_i phi_i(clip(x_i)),   risk = 1 / (1 + exp(-logit))
  *
  * phi_i is the exact curve value when the clipped input is one of the feature's training levels, otherwise
- * piecewise-linear interpolation on the 200-point grid. scripts/export_web.py (web_phi) does the same in numpy,
+ * piecewise-linear interpolation on the 800-point grid. scripts/export_web.py (web_phi) does the same in numpy,
  * and tests/test_web_parity.py checks this file against PyTorch with node.
  *
  * Works as a classic browser script (window.KAAM) and as a CommonJS module (require).

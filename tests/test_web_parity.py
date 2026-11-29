@@ -160,8 +160,50 @@ def test_examples_are_real_test_tasks_without_identifiers():
             assert ((label == want_label) & (flagged == want_flag)).sum() >= 5
 
 
+def test_demo_json_cases_and_lookup():
+    """demo.json (the static port's data): the four case audits keep the paper's outcome, nothing names a user."""
+    path = DOCS / "demo.json"
+    if not path.exists():
+        pytest.skip("docs/demo.json not written yet")
+    demo = json.loads(path.read_text(encoding="utf-8"))
+    model = _model_json()
+
+    def keys(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                yield k
+                yield from keys(v)
+        elif isinstance(o, list):
+            for v in o:
+                yield from keys(v)
+
+    assert not {k.lower() for k in keys(demo)} & FORBIDDEN
+    cases = {c["name"]: c for c in demo["cases"]}
+    assert list(cases) == ["True positive", "True negative", "Missed failure", "False alarm"]
+    expected = {"True positive": (1, True), "True negative": (0, False), "Missed failure": (1, False),
+                "False alarm": (0, True)}
+    X = pd.DataFrame([c["values"] for c in demo["cases"]])
+    p_web = W.web_predict(model, X)
+    if W.MATRIX.exists() and (W.RUN / "kaam_states.pt").exists():
+        torch_model, pp, _ = W.load_canonical()
+        p_torch = W.torch_predict(torch_model, pp, X)
+    else:
+        p_torch = p_web
+    for (name, c), pw, pt in zip(cases.items(), p_web, p_torch):
+        label, flagged = expected[name]
+        assert c["true_label"] == label, name
+        assert (pw >= demo["threshold"]) == flagged == (pt >= demo["threshold"]), (name, pw, pt)
+    # the recurring request (the true positive's) is in the lookup table with the runs the page reports
+    cols, d = demo["requests"]["columns"], demo["dist"]
+    t = demo["template"]
+    rows = {tuple(d[c]["choices"][i] for c, i in zip(cols, r)): (n, f)
+            for r, n, f in zip(demo["requests"]["rows"], demo["requests"]["runs"], demo["requests"]["failed"])}
+    assert rows[tuple(t["values"][c] for c in cols)] == (t["train_runs"], t["train_failed"])
+    assert demo["metrics"]["train_tasks"] == sum(demo["requests"]["runs"])
+
+
 def test_site_uses_relative_paths_only():
-    for name in ("index.html", "app.js", "style.css"):
+    for name in ("index.html", "app.js", "app.css", "frame.js", "kaam.js"):
         path = DOCS / name
         if not path.exists():
             pytest.skip(f"docs/{name} missing")

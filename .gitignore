@@ -66,3 +66,9 @@ KANVAS_paper.pdf
 kaggle/_stage/
 # post hoc analysis resume cache (the CSVs and time_facts.json are the outputs)
 results/posthoc/parts/
+
+# static demo: local reference screenshots of the Streamlit app (not published)
+docs/_ref/
+
+cluster-trace-gpu-v2020/
+docs/_ref/
