@@ -44,6 +44,11 @@ UNITS = {"plan_cpu": "100 = 1 core", "plan_mem": "GB", "plan_gpu": "100 = 1 GPU"
          "avg_cpu_usr": "%", "avg_gpu_util": "%", "avg_cpu_kernel": "%", "avg_load_1": "load",
          "cap_gpu": "GPUs", "avg_net_receive": "rate"}
 COL1, COL2 = 3.45, 7.1  # IEEE column and page widths, inches
+# Figures printed in the IEEE version are drawn at their printed width with no text below 7 pt: PT is the smallest
+# size they use, so a slight scaling when LaTeX fits them to the column still leaves every label at 7 pt or more.
+PT = 7.5
+IEEE_RC = {"font.size": PT, "axes.titlesize": PT, "axes.labelsize": PT, "xtick.labelsize": PT,
+           "ytick.labelsize": PT, "legend.fontsize": PT}
 
 plt.rcParams.update({
     "font.size": 7.5, "axes.titlesize": 7.5, "axes.labelsize": 7.5, "xtick.labelsize": 6.5, "ytick.labelsize": 6.5,
@@ -219,7 +224,9 @@ def data_ticks(ax, feature, x_lo, x_hi, dataset="full", min_share=0.005):
     hmax = share.max()
     ax.vlines(share.index.to_numpy(dtype=float), 0, 0.03 + 0.12 * share.to_numpy() / hmax, transform=trans,
               color=MUTED, lw=0.8, alpha=0.9)
-def shapes_kaam_ebm(name="shapes_kaam_ebm", features=FEATURES, ncols=5, width=COL2):
+def shapes_kaam_ebm(name="shapes_kaam_ebm", features=FEATURES, ncols=5, width=COL2, ieee=False):
+    """ieee: the column-wide variant of the IEEE version, every label at PT or more and shorter panel titles
+    ("r <grid>, <data>", explained in the caption)."""
     sh = read("interpret/shapes_kaam_ebm.csv")
     corr = read("interpret/ebm_shape_corr.csv")
     if sh is None:
@@ -227,29 +234,44 @@ def shapes_kaam_ebm(name="shapes_kaam_ebm", features=FEATURES, ncols=5, width=CO
     src = RES / "interpret" / "ebm_shape_source.json"
     shape_ds = json.loads(src.read_text(encoding="utf-8"))["dataset"] if src.exists() else "full"
     nrows = int(np.ceil(len(features) / ncols))
-    fig, axes = plt.subplots(nrows, ncols, figsize=(width, 1.35 * nrows + 0.2))
-    for ax, f in zip(np.ravel(axes), features):
-        g = sh[sh.feature == f]
-        ax.plot(g["x"], g["kaam"], color=COLOR["kaam"], label="KAAM")
-        ax.plot(g["x"], g["ebm"], color=COLOR["ebm"], ls=(0, (4, 1.5)), label="EBM, additive")
-        r = corr.set_index("feature").loc[f, "pearson_r"]
-        rd = read("interpret/ebm_shape_corr_data.csv")
-        extra = "" if rd is None else f", {rd.set_index('feature').loc[f, 'pearson_r_data']:.2f} data"
-        ax.set_title(f"{f}{NL}r {r:.2f} grid{extra}", fontsize=6.0)
-        ax.set_xlabel(UNITS[f], fontsize=6, labelpad=1)
-        ax.axhline(0, color=NEUTRAL, lw=0.5)
-        ax.tick_params(labelsize=5.5)
-        data_ticks(ax, f, g["x"].min(), g["x"].max(), dataset=shape_ds)
-        ax.locator_params(axis="x", nbins=4 if ncols > 3 else 3)
-    for ax in np.ravel(axes)[len(features):]:
-        ax.axis("off")
-    np.ravel(axes)[0].set_ylabel("log-odds")
-    if nrows > 1:
-        np.ravel(axes)[ncols].set_ylabel("log-odds")
-    h, lab = np.ravel(axes)[0].get_legend_handles_labels()
-    fig.legend(h, lab, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.04))
-    fig.tight_layout(h_pad=0.6, w_pad=0.5)
-    save(fig, name)
+    small, tick = (PT, PT) if ieee else (6.0, 5.5)
+    with plt.rc_context(IEEE_RC if ieee else {}):
+        fig, axes = plt.subplots(nrows, ncols, figsize=(width, (1.62 if ieee else 1.35) * nrows + 0.2))
+        for ax, f in zip(np.ravel(axes), features):
+            g = sh[sh.feature == f]
+            ax.plot(g["x"], g["kaam"], color=COLOR["kaam"], label="KAAM")
+            ax.plot(g["x"], g["ebm"], color=COLOR["ebm"], ls=(0, (4, 1.5)), label="EBM, additive")
+            r = corr.set_index("feature").loc[f, "pearson_r"]
+            rd = read("interpret/ebm_shape_corr_data.csv")
+            rdv = None if rd is None else rd.set_index("feature").loc[f, "pearson_r_data"]
+            if ieee:
+                title = f"{f}{NL}r {r:.2f}" + ("" if rdv is None else f", {rdv:.2f}")
+            else:
+                title = f"{f}{NL}r {r:.2f} grid" + ("" if rdv is None else f", {rdv:.2f} data")
+            ax.set_title(title, fontsize=small)
+            ax.axhline(0, color=NEUTRAL, lw=0.5)
+            ax.tick_params(labelsize=tick)
+            data_ticks(ax, f, g["x"].min(), g["x"].max(), dataset=shape_ds)
+            ax.locator_params(axis="x", nbins=4 if ncols > 3 else 3)
+            if ieee and f in ("plan_cpu", "plan_gpu"):
+                # requests are stored in hundredths of a core or GPU; whole units keep the tick labels short
+                from matplotlib.ticker import FuncFormatter, MultipleLocator
+                ax.xaxis.set_major_locator(MultipleLocator(500 if f == "plan_cpu" else 50))
+                ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v / 100:g}"))
+                ax.set_xlabel("cores" if f == "plan_cpu" else "GPUs", fontsize=small, labelpad=1)
+            else:
+                ax.set_xlabel(UNITS[f], fontsize=small, labelpad=1)
+            if ieee:
+                ax.locator_params(axis="y", nbins=3)
+        for ax in np.ravel(axes)[len(features):]:
+            ax.axis("off")
+        np.ravel(axes)[0].set_ylabel("log-odds")
+        if nrows > 1:
+            np.ravel(axes)[ncols].set_ylabel("log-odds")
+        h, lab = np.ravel(axes)[0].get_legend_handles_labels()
+        fig.legend(h, lab, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.04))
+        fig.tight_layout(h_pad=0.6, w_pad=0.5)
+        save(fig, name)
 
 
 def curves_all():
@@ -279,10 +301,16 @@ def curves_all():
 
 
 def plan_cpu_protocols(width=COL1, name="plan_cpu_protocols"):
+    """Printed in both versions (IEEE: column width), so every label is at PT or more."""
     pc = read("interpret/plan_cpu_protocols.csv")
     if pc is None:
         return
-    fig, ax = plt.subplots(figsize=(width, 1.95))
+    with plt.rc_context(IEEE_RC):
+        _plan_cpu_protocols(pc, width, name)
+
+
+def _plan_cpu_protocols(pc, width, name):
+    fig, ax = plt.subplots(figsize=(width, 2.05))
     style = {"random": (COLOR["kaam"], "-", 1.8, "random split 42"), "time": (COLOR["mlp"], "-", 1.5, "time-ordered"),
              "grouped": (COLOR["ebm"], "-", 0.9, "user-grouped folds"), "louo": (COLOR["ebm_int"], "--", 1.2,
                                                                               "without User 1 / Users 1, 4")}
@@ -305,14 +333,20 @@ def plan_cpu_protocols(width=COL1, name="plan_cpu_protocols"):
         ax.vlines(share.index.to_numpy(dtype=float) / 100, 0, 0.03 + 0.12 * share.to_numpy() / share.max(),
                   transform=trans, color=MUTED, lw=0.8)
     ax.set_xlabel("Requested CPU (cores)")
-    ax.set_ylabel(r"$\phi_{\mathrm{plan\_cpu}}$ (log-odds)")
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, handlelength=2.0, columnspacing=1.0)
+    ax.set_ylabel(r"$\phi$ of plan_cpu (log-odds)")  # no subscript: it would print below 7 pt
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, handlelength=1.8, columnspacing=0.9)
     save(fig, name)
 
 
 def case_waterfall(name="case_waterfall", cases=("True positive", "False positive", "False negative", "True negative"),
-                   width=COL2):
-    """Waterfall from the mean training task's logit to the model's logit, one bar per feature."""
+                   width=COL2, ieee=False):
+    """Waterfall from the mean training task's logit to the model's logit, one bar per feature.
+    ieee: the variant printed in the IEEE version, every label at PT or more."""
+    with plt.rc_context(IEEE_RC if ieee else {}):
+        _case_waterfall(name, cases, width, ieee)
+
+
+def _case_waterfall(name, cases, width, ieee):
     p = RES / "interpret" / "cases.json"
     if not p.exists():
         return
@@ -322,7 +356,9 @@ def case_waterfall(name="case_waterfall", cases=("True positive", "False positiv
     sel.sort(key=lambda c: cases.index(c["case"]))
     ncols = 2 if len(sel) > 1 else 1
     nrows = int(np.ceil(len(sel) / ncols))
-    fig, axes = plt.subplots(nrows, ncols, figsize=(width, 2.05 * nrows), squeeze=False)
+    fs = ({"value": PT, "logit": PT, "tick": PT, "title": 8.0, "xlabel": PT} if ieee else
+          {"value": 5.5, "logit": 5.6, "tick": 5.6, "title": 6.8, "xlabel": 6})
+    fig, axes = plt.subplots(nrows, ncols, figsize=(width, (2.45 if ieee else 2.05) * nrows), squeeze=False)
     for ax, c in zip(np.ravel(axes), sel):
         items = sorted(c["contribution"].items(), key=lambda kv: -abs(kv[1]))
         n = len(items)
@@ -333,12 +369,12 @@ def case_waterfall(name="case_waterfall", cases=("True positive", "False positiv
             ax.barh(y, v, left=cum, color=RAISE if v > 0 else LOWER, height=0.62, edgecolor="white", lw=0.6)
             if i < n - 1:
                 ax.plot([cum + v, cum + v], [y - 0.31, y - 0.69], color=MUTED, lw=0.5)
-            ax.text(max(cum, cum + v) + 0.04, y, f"{v:+.2f}", va="center", ha="left", fontsize=5.5, color=INK)
+            ax.text(max(cum, cum + v) + 0.04, y, f"{v:+.2f}", va="center", ha="left", fontsize=fs["value"], color=INK)
             cum += v
         ax.axvline(0, color=NEUTRAL, lw=0.7, ls=(0, (3, 2)))
         ax.plot(cum, -0.9, "v", color=INK, ms=4)
         ax.text(cum, -1.45, f"logit {cum:.3f}" if abs(cum) < 0.05 else f"logit {cum:.2f}", ha="center", va="top",
-                fontsize=5.6, color=INK)
+                fontsize=fs["logit"], color=INK)
         path = np.cumsum([base] + [v for _, v in items])
         lo, hi = min(path.min(), 0.0), max(path.max(), 0.0)
         ax.set_xlim(lo - 0.08 * (hi - lo) - 0.1, hi + 0.22 * (hi - lo) + 0.25)
@@ -346,10 +382,10 @@ def case_waterfall(name="case_waterfall", cases=("True positive", "False positiv
         ax.set_yticks([n] + list(range(n - 1, -1, -1)), [f"mean training task ({base:.2f})"] + labels)
         ax.set_ylim(-2.6, n + 0.8)
         ax.grid(axis="y", visible=False)
-        ax.tick_params(axis="y", length=0, labelsize=5.6)
+        ax.tick_params(axis="y", length=0, labelsize=fs["tick"])
         ax.set_title(f"{c['case']}: risk {c['risk']:.3f}, outcome {'failed' if c['label'] else 'finished'}",
-                     fontsize=6.8)
-        ax.set_xlabel("failure log-odds (dashed: risk 0.5)", fontsize=6)
+                     fontsize=fs["title"])
+        ax.set_xlabel("failure log-odds (dashed: risk 0.5)", fontsize=fs["xlabel"])
     for ax in np.ravel(axes)[len(sel):]:
         ax.axis("off")
     fig.tight_layout(w_pad=1.0, h_pad=0.8)
@@ -357,10 +393,16 @@ def case_waterfall(name="case_waterfall", cases=("True positive", "False positiv
 
 
 def grouped_folds(ds="full", name="grouped_folds", width=COL1):
+    """Printed in both versions (IEEE: column width), so every label is at PT or more."""
     fa = read(f"analysis/{ds}/fold_auc.csv")
     ch = read(f"analysis/{ds}/chance_tests.csv")
     if fa is None:
         return
+    with plt.rc_context(IEEE_RC):
+        _grouped_folds(fa, ch, name, width)
+
+
+def _grouped_folds(fa, ch, name, width):
     fig, ax = plt.subplots(figsize=(width, 2.0))
     folds = sorted(fa["fold"].unique())
     present = [m for m in MODELS if (fa.model == m).any()]
@@ -374,7 +416,7 @@ def grouped_folds(ds="full", name="grouped_folds", width=COL1):
             r = ch.set_index("model").loc[m]
             ax.plot([i - 0.33, i + 0.33], [r["auc"], r["auc"]], color=COLOR[m], lw=2.0, solid_capstyle="butt")
     ax.axhline(0.5, color=NEUTRAL, lw=0.7, ls=(0, (3, 2)))
-    ax.set_xticks(range(len(present)), [NAME[m].replace(", ", "\n") for m in present], fontsize=5.8)
+    ax.set_xticks(range(len(present)), [NAME[m].replace(", ", "\n") for m in present], fontsize=PT)
     ax.set_ylabel("Test ROC-AUC")
     ax.grid(axis="x", visible=False)
     ax.tick_params(axis="x", length=0)
@@ -423,11 +465,11 @@ def main():
     req = ["plan_cpu", "plan_mem", "plan_gpu", "inst_num", "cap_gpu"]
     top = (sw[sw.feature.isin(req)].nlargest(3, "kaam_swing")["feature"].tolist() +
            sw[~sw.feature.isin(req)].nlargest(3, "kaam_swing")["feature"].tolist()) if sw is not None else FEATURES[:6]
-    shapes_kaam_ebm(name="shapes_kaam_ebm_ieee", features=top, ncols=3, width=COL1)
+    shapes_kaam_ebm(name="shapes_kaam_ebm_ieee", features=top, ncols=3, width=COL1, ieee=True)
     curves_all()
     plan_cpu_protocols()
     case_waterfall()
-    case_waterfall(name="case_waterfall_ieee", cases=("True positive", "False positive"), width=COL2)
+    case_waterfall(name="case_waterfall_ieee", cases=("True positive", "False positive"), width=COL2 - 0.3, ieee=True)
     grouped_folds()
     grouped_folds(ds="original", name="grouped_folds_orig")
     lookback()

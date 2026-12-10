@@ -1,0 +1,11 @@
+{
+ "written_by": "tests/test_web_parity.py::test_node_kaam_js_matches_pytorch",
+ "split": "full/random/s42",
+ "model": "results/runs/full/random/s42/kaam_states.pt[0]",
+ "rows": 1000,
+ "tolerance": 0.001,
+ "node_vs_torch_max_abs_dp": 2.1799573806491335e-05,
+ "node_vs_torch_mean_abs_dp": 2.587995276929416e-06,
+ "node_vs_python_max_abs_dp": 2.220446049250313e-16,
+ "node_contrib_sum_max_gap": 1.7763568394002505e-15
+}

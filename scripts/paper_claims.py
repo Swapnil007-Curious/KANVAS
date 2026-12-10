@@ -38,7 +38,8 @@ HAND_WRITTEN = [p for p in HAND_WRITTEN if p.exists()]
 ACK = {"acknowledgment.tex"}
 
 BANNED = ["delve", "crucial", "pivotal", "robust", "showcase", "leverage", "utilize", "utilise", "landscape",
-          "tapestry", "testament", "underscore", "seamless", "furthermore", "additionally", "notably", "moreover"]
+          "tapestry", "testament", "underscore", "seamless", "furthermore", "additionally", "notably", "moreover",
+          "fundamentally", "bespoke", "paramount"]
 CONTRACTIONS = r"\b\w+n't\b|\b(?:it|that|there|what|let|here|who)'s\b|\b\w+'(?:re|ve|ll|d|m)\b"
 INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff\u00a0\u202f]")
 DASHES = re.compile("[\u2012\u2013\u2014\u2015]")
@@ -66,7 +67,10 @@ FACTS = [
      "kanvas/protocols.py (check_split, time_split); tests/test_v2_pipeline.py"),
     ("KAAM's forward pass reproduces the training-time logit and explain() decomposes it exactly.",
      "tests/test_v2_pipeline.py::test_kaam_fitted_on_basis_matches_module_forward; results/interpret/shap_check.json"),
-    ("The demo page states the new-user limitation.", "app/app.py (limitation notice)"),
+    ("The demo page states the new-user limitation.", "docs/index.html (limitation notice)"),
+    ("The static demo runs the canonical KAAM (full trace, random split 42, seed 0) in the browser from curves exported "
+     "to docs/model.json; on 1,000 canonical test tasks docs/kaam.js agrees with the PyTorch model.",
+     "scripts/export_web.py; tests/test_web_parity.py; results/web/parity.json"),
 ]
 
 

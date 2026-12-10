@@ -6,9 +6,12 @@ The same 1,000 test tasks of the canonical split (full trace, random split 42) g
     curves in docs/model.json, exact values at discrete levels), and
   * docs/kaam.js itself, run with node.
 Each must agree with PyTorch to 1e-3 in probability. The AUCs on these rows are printed; the labels are read
-through kanvas.testaccess, so each run adds one line to results/test_access_log.jsonl.
+through kanvas.testaccess, so each run of test_python_page_math_matches_pytorch adds one line to
+results/test_access_log.jsonl. The node check reads no labels; it writes its gaps to results/web/parity.json,
+which scripts/paper_tables.py quotes in the paper.
 
     pytest tests/test_web_parity.py -s
+    pytest tests/test_web_parity.py -s -k "not python_page_math"   # without a test-label read
 """
 
 from __future__ import annotations
@@ -103,6 +106,16 @@ def test_node_kaam_js_matches_pytorch(parity, tmp_path):
     print(f"\n[web parity] {N_ROWS} test tasks: node kaam.js vs PyTorch max |dp| {gap_t.max():.2e}; "
           f"vs python page math {gap_w.max():.1e}; contributions sum to the logit within "
           f"{np.abs(sum_js - logit_js).max():.1e}")
+    out_path = ROOT / "results" / "web" / "parity.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps({
+        "written_by": "tests/test_web_parity.py::test_node_kaam_js_matches_pytorch",
+        "split": "full/random/s42", "model": "results/runs/full/random/s42/kaam_states.pt[0]",
+        "rows": N_ROWS, "tolerance": TOL,
+        "node_vs_torch_max_abs_dp": float(gap_t.max()), "node_vs_torch_mean_abs_dp": float(gap_t.mean()),
+        "node_vs_python_max_abs_dp": float(gap_w.max()),
+        "node_contrib_sum_max_gap": float(np.abs(sum_js - logit_js).max()),
+    }, indent=1) + "\n", encoding="utf-8")
     assert gap_t.max() < TOL
     assert gap_w.max() < 1e-12  # same arithmetic in double precision
     assert np.abs(sum_js - logit_js).max() < 1e-9

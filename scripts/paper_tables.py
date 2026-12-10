@@ -1143,6 +1143,19 @@ def posthoc_numbers():
               field_of("train_other_rate", run=r["run"]))
 
 
+def web_numbers():
+    """The static demo's parity check: docs/kaam.js run with node against the canonical PyTorch KAAM
+    (written by tests/test_web_parity.py::test_node_kaam_js_matches_pytorch, which reads no test labels)."""
+    p = RES / "web" / "parity.json"
+    if not p.exists():
+        return
+    j = json.loads(p.read_text(encoding="utf-8"))
+    src = rp(p)
+    N.add("web.parity.maxdp", fsci(j["node_vs_torch_max_abs_dp"]), j["node_vs_torch_max_abs_dp"], src,
+          "node_vs_torch_max_abs_dp")
+    N.add("web.parity.rows", fint(j["rows"]), j["rows"], src, "rows")
+
+
 def access_numbers():
     p = RES / "test_access_log.jsonl"
     if not p.exists():
@@ -1309,6 +1322,7 @@ def main():
         if ds_ in A:
             grouped_split_numbers(A[ds_], dk_)
     posthoc_numbers()
+    web_numbers()
     access_numbers()
     N.write()
     print(f"{len(N.items)} macros, tables in {TABLES.relative_to(ROOT)}")

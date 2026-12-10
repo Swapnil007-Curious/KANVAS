@@ -1,7 +1,7 @@
 \section{Data and the Leak-Free Telemetry Window}
 \label{sec:data}
 
-We use the Alibaba cluster-trace-gpu-v2020 release~\cite{weng2022mlaas} (CC BY 4.0). Of its \V{data.raw.tasks} tasks, \V{data.lab.tasks} have a final status; \texttt{Failed} is the positive class and \texttt{Terminated} the negative class (failure rate \V{data.lab.rate}). The submitting user, from the job table, is a split key only.
+We use the Alibaba cluster-trace-gpu-v2020 release~\cite{alibaba2020gputrace} (CC BY 4.0), described by Weng et al.~\cite{weng2022mlaas}. Of its \V{data.raw.tasks} tasks, \V{data.lab.tasks} have a final status; \texttt{Failed} is the positive class and \texttt{Terminated} the negative class (failure rate \V{data.lab.rate}). The submitting user, from the job table, is a split key only.
 
 \emph{The leak.} A task's own telemetry cannot be used: the machine-metric table covers \V{data.cov.term} of terminated instances and \V{data.cov.fail} of failed ones, so the presence of telemetry would reveal the label. We therefore describe the machine. For each task we take the machine of its first instance and average the metric rows of \emph{other} jobs' workers on that machine that ended in the hour before the task started (Fig.~\ref{fig:pipeline}). No row of the task's own job and no row ending at or after its start is used. The ten features are four resource requests (\feat{plan_cpu}, \feat{plan_mem}, \feat{plan_gpu}, \feat{inst_num}), the machine's GPU count (\feat{cap_gpu}) and five window averages (\feat{avg_cpu_usr}, \feat{avg_gpu_util}, \feat{avg_cpu_kernel}, \feat{avg_load_1}, \feat{avg_net_receive}).
 

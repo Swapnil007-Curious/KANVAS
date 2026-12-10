@@ -1,6 +1,10 @@
 % KANVAS, IEEE conference version. Build from paper/ieee: tectonic main_ieee.tex (or scripts/build_paper.py).
 % The full version is ../main.tex; this version reuses its generated tables (../tables/*.tex), the number
 % macros (../tables/numbers.tex), the figures and the bibliography. Every number is a macro \V{key}.
+% Review copy: \anontrue gives "Anonymous Author(s)", withholds the code and demo links and hides the
+% Acknowledgment. main_ieee_anon.tex sets it without editing this file (output main_ieee_anon.pdf).
+\newif\ifanon \anonfalse
+\ifdefined\KanvasAnonymous\anontrue\fi
 \RequirePackage[T1]{fontenc}% before the class, so that IEEEtran selects Times in T1
 \documentclass[conference]{IEEEtran}
 \usepackage{cite}
@@ -15,7 +19,8 @@
 \usepackage[hidelinks]{hyperref}
 % PDF metadata: the title and the author only (scripts/build_paper.py also strips the rest).
 \hypersetup{pdftitle={KANVAS: Auditing Shortcut Learning in GPU Job Failure Prediction with Additive Kolmogorov-Arnold Models},
-  pdfauthor={Swapnil Shukla}, pdfsubject={}, pdfkeywords={}, pdfcreator={}}
+  pdfsubject={}, pdfkeywords={}, pdfcreator={}}
+\ifanon\hypersetup{pdfauthor={Anonymous Author(s)}}\else\hypersetup{pdfauthor={Swapnil Shukla}}\fi
 \graphicspath{{../}}
 
 % ---------------------------------------------------------------- length controls
@@ -37,17 +42,32 @@
 \makeatother
 \newcommand{\SecRef}[1]{Section~\ref{#1}}
 \newcommand{\pipelinefig}{figure*}% the diagram is set across both columns
+% Data figures are drawn at their printed width with text of 7.5 pt or more (scripts/paper_figures.py): set one at
+% its natural size, scaled down only if it is wider than the line, so that no label falls below 7 pt.
+\newsavebox{\figbox}
+\newcommand{\FitGraphic}[1]{\sbox{\figbox}{\includegraphics{#1}}%
+  \ifdim\wd\figbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\figbox}}\else\usebox{\figbox}\fi}
 % Material that only the full version contains (it ships with the code).
 \newcommand{\ExtRef}[2]{the full version}
+% Code and demo availability (a footnote on page 1); withheld in the review copy.
+\newcommand{\Availability}{\ifanon Code and demo links withheld for review.\else
+  Code and demo availability: code at \url{https://github.com/Swapnil007-Curious/KANVAS}, demo at
+  \url{https://swapnil007-curious.github.io/KANVAS/}. The repository also holds the full version of this paper, the
+  protocol file and every result file. The demo runs the canonical \kaam{} (random split~\V{prot.canon}, seed~0) in
+  the browser from its exported curves; on \V{web.parity.rows} test tasks its failure probabilities differ from those
+  of the PyTorch model by at most \V{web.parity.maxdp}.\fi}
 
 \begin{document}
 
 \title{KANVAS: Auditing Shortcut Learning in GPU Job Failure Prediction with Additive Kolmogorov-Arnold Models}
 
+\ifanon
+\author{\IEEEauthorblockN{Anonymous Author(s)}}
+\else
 \author{\IEEEauthorblockN{Swapnil Shukla}
-\IEEEauthorblockA{\textit{Independent Researcher}\\
-India\\
+\IEEEauthorblockA{\textit{Independent Researcher, India}\\
 swapnil.shukla.usa@gmail.com}}
+\fi
 
 \maketitle
 
@@ -61,7 +81,7 @@ swapnil.shukla.usa@gmail.com}}
 \input{sections/discussion}
 \input{sections/limitations}
 \input{sections/conclusion}
-\input{../sections/acknowledgment}
+\ifanon\else\input{../sections/acknowledgment}\fi
 
 \bibliographystyle{IEEEtran}
 \bibliography{references_ieee}

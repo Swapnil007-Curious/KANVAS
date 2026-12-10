@@ -17818,9 +17818,21 @@
   "source": "results/posthoc/onecore.csv",
   "field": "run=grouped/f4:train_other_rate"
  },
+ "web.parity.maxdp": {
+  "text": "$2.2\\times10^{-5}$",
+  "raw": 2.1799573806491335e-05,
+  "source": "results/web/parity.json",
+  "field": "node_vs_torch_max_abs_dp"
+ },
+ "web.parity.rows": {
+  "text": "1,000",
+  "raw": 1000,
+  "source": "results/web/parity.json",
+  "field": "rows"
+ },
  "access.n": {
-  "text": "71",
-  "raw": 71,
+  "text": "80",
+  "raw": 80,
   "source": "results/test_access_log.jsonl",
   "field": "derived: number of log lines"
  },
@@ -17843,8 +17855,8 @@
   "field": "derived: first time_utc"
  },
  "access.last": {
-  "text": "2026-11-24 14:58:27 UTC",
-  "raw": "2026-11-24T14:58:27Z",
+  "text": "2026-11-29 07:32:45 UTC",
+  "raw": "2026-11-29T07:32:45Z",
   "source": "results/test_access_log.jsonl",
   "field": "derived: last time_utc"
  }

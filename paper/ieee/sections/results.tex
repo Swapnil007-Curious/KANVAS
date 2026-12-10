@@ -13,18 +13,18 @@ Table~\ref{tab:bench} gives the test ROC-AUC of every model under every protocol
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.92\linewidth]{figures/grouped_folds.pdf}
+\FitGraphic{figures/grouped_folds.pdf}
 \caption{User-grouped folds, full trace: AUC per fold with user-level 95\% intervals (markers) and the fold mean (bar). Dashed: chance.}
 \label{fig:folds}
 \end{figure}
 
 \emph{Leaving out the dominant users.} Removing User~1 changes the test population (User~1's tasks fail at \V{users.full.u1.rate} against \V{users.full.nonu1.rate} for the others), so these AUCs are not comparable with the random protocol's. A post hoc like-for-like check scores the canonical models on the test tasks of the canonical split without User~1: \kaam{} reaches \V{ph.full.likea.kaam.auc} and LightGBM \V{ph.full.likea.lgbm.auc}. Trained without User~1 and tested on another draw from that population, \kaam{} gains \V{ph.full.likea.kaam.gain} and LR \V{ph.full.likea.lr.gain}, while LightGBM changes by \V{ph.full.likea.lgbm.gain}, so rules learned from User~1 cost the two models without interactions accuracy on other users. Without Users~1 and~4 LightGBM still leads \kaam{} by \V{full.louob.lgbm.absdiff}: its random-split lead is not explained by the dominant users, and exact duplicates (\V{rf.full.dup.louo.min} to \V{rf.full.dup.louo.max} of these test tasks) are one candidate.
 
-\emph{Interpretability.} The centred \kaam{} contributions equal exact Kernel SHAP values to within \V{shap.maxdiff}. The \feat{plan_cpu} curve stands at \V{pc.randoms42.onecore} log-odds at one core on the canonical split and at \V{pc.louod1.onecore} with User~1 removed (Fig.~\ref{fig:plancpu}); the centred value also reflects each curve's overall shape, which changes from fit to fit. Validation chose no smoothness penalty on random splits and the strongest one on the time-ordered split and \V{full.lambda.grouped.em2} of five grouped folds. On the protocol's grid the median correlation of the shape functions of \kaam{} and the additive EBM is \V{ebm.r.median}, with close agreement on the telemetry curves and almost none on two discrete requests (\V{ebm.r.worstfeat}, $r=\V{ebm.r.min}$); at the training tasks' own values, an exploratory measure, the median is \V{ebm.rd.median}, so the two models differ mainly between observed request values\ifshowcurves{} (Fig.~\ref{fig:shapes})\fi. The curves are a complete account of each fitted model but not a stable account of the data: the \feat{plan_cpu} curve of the time-ordered split correlates \V{pc.timet.corr} with the canonical one.
+\emph{Interpretability.} The centred \kaam{} contributions equal exact Kernel SHAP values to within \V{shap.maxdiff}. The \feat{plan_cpu} curve stands at \V{pc.randoms42.onecore} log-odds at one core on the canonical split and at \V{pc.louod1.onecore} with User~1 removed (Fig.~\ref{fig:plancpu}). The user-grouped fold trained without User~1 still gives \V{pc.groupedf4.onecore}, although its one-core and other training tasks fail at the same rate (\V{rf.oc.groupedf4.one}), so the centred value also reflects each curve's overall shape, which changes from fit to fit. Validation chose no smoothness penalty on random splits and the strongest one on the time-ordered split and \V{full.lambda.grouped.em2} of five grouped folds. On the protocol's grid the median correlation of the shape functions of \kaam{} and the additive EBM is \V{ebm.r.median}, with close agreement on the telemetry curves and almost none on two discrete requests (\V{ebm.r.worstfeat}, $r=\V{ebm.r.min}$); at the training tasks' own values, an exploratory measure, the median is \V{ebm.rd.median}, so the two models differ mainly between observed request values\ifshowcurves{} (Fig.~\ref{fig:shapes})\fi. Each curve is a complete account of its fitted model, but curves fitted to different splits can disagree: the \feat{plan_cpu} curve of the time-ordered split correlates \V{pc.timet.corr} with the canonical one.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.92\linewidth]{figures/plan_cpu_protocols.pdf}
+\FitGraphic{figures/plan_cpu_protocols.pdf}
 \caption{\kaam{}'s \feat{plan_cpu} curve under each protocol (full trace, seed~0), each centred on its mean over the canonical training 5th to 95th percentile of the request. Ticks: request values held by at least \V{fig.tickshare} of training tasks.}
 \label{fig:plancpu}
 \end{figure}
@@ -32,7 +32,7 @@ Table~\ref{tab:bench} gives the test ROC-AUC of every model under every protocol
 \ifshowcurves
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figures/shapes_kaam_ebm_ieee.pdf}
+\FitGraphic{figures/shapes_kaam_ebm_ieee.pdf}
 \caption{Shape functions of \kaam{} and the additive EBM on the canonical split for the three request features and the three telemetry features with the largest \kaam{} swing. Titles: correlation on the protocol's grid and, exploratory, at the training tasks' values.}
 \label{fig:shapes}
 \end{figure}
@@ -43,7 +43,7 @@ Table~\ref{tab:bench} gives the test ROC-AUC of every model under every protocol
 \ifshowcase
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/case_waterfall_ieee.pdf}
+\FitGraphic{figures/case_waterfall_ieee.pdf}
 \caption{Case audits of the canonical \kaam{}: from the logit of the mean training task (the bias plus each contribution's mean over training tasks) through the ten contributions, largest first, to the model's logit. Labels: raw value and its percentile among training tasks (pNN). Dashed: risk 0.5.}
 \label{fig:waterfall}
 \end{figure*}

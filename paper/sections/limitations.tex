@@ -13,7 +13,7 @@
 
 \paragraph{Ten features.} The features describe the shape of a request and the recent state of a machine. They contain nothing about the user's code, data or configuration, which earlier studies identify as common causes of failure~\cite{jeon2019philly,zhang2020dlfailures}.
 
-\paragraph{No interactions in \kaam{}.} \kaam{} cannot represent an effect that depends on two features at once. This is the price of reading every feature alone; the gap to LightGBM and to the EBM with pairwise terms measures it on this data.
+\paragraph{No interactions in \kaam{}.} \kaam{} cannot represent an effect that depends on two features at once. This is the cost of reading every feature alone. The two EBMs differ only in their pairwise terms, so the gap between them on the original sample (Table~\ref{tab:bench_main}) estimates that cost on this data.
 
 \paragraph{Correlated features.} The GPU count of a machine and its telemetry move together, so the credit an additive model gives to each of them is not unique; different models can split it differently and all be consistent with the data.
 

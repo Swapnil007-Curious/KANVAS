@@ -1,6 +1,6 @@
 {
- "entries": 32,
- "verified": 32,
+ "entries": 33,
+ "verified": 33,
  "results": [
   {
    "key": "kolmogorov1963representation",
@@ -239,6 +239,16 @@
    "title": "{MLaaS} in the Wild: Workload Analysis and Scheduling in Large-Scale Heterogeneous {GPU} Clusters",
    "source": "proceedings page",
    "url": "https://www.usenix.org/conference/nsdi22/presentation/weng",
+   "title_overlap": 1.0,
+   "year_ok": true,
+   "author_ok": true,
+   "verified": true
+  },
+  {
+   "key": "alibaba2020gputrace",
+   "title": "cluster-trace-gpu-v2020",
+   "source": "proceedings page",
+   "url": "https://github.com/alibaba/clusterdata/tree/master/cluster-trace-gpu-v2020",
    "title_overlap": 1.0,
    "year_ok": true,
    "author_ok": true,
